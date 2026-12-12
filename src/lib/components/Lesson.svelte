@@ -200,16 +200,24 @@
 		width: 100%;
 		max-width: 1240px;
 		margin: 0 auto;
-		padding: 20px 40px;
+		padding: 16px 40px 12px;
 		display: flex;
 		align-items: center;
 		gap: 20px;
+		/* the handbook's running head (ADR 0018) */
+		border-bottom: 3px solid var(--ink);
+	}
+	@media (min-width: 1321px) {
+		.bar {
+			padding-inline: 0;
+		}
 	}
 	.brand {
-		font-weight: 700;
-		font-size: 18px;
-		letter-spacing: -0.01em;
-		color: var(--ink-2);
+		font-weight: 800;
+		font-size: 22px;
+		font-stretch: var(--display-stretch);
+		letter-spacing: -0.03em;
+		color: var(--ink);
 		text-decoration: none;
 	}
 	.title {
@@ -218,8 +226,8 @@
 		margin: 0;
 		text-align: center;
 		font-size: 14px;
-		font-weight: 500;
-		color: var(--ink-3);
+		font-weight: 600;
+		color: var(--ink);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -247,24 +255,30 @@
 		align-items: center;
 		height: 40px;
 		padding: 0 16px;
-		border: 1px solid var(--line);
-		border-radius: 999px;
-		font-size: 14px;
-		font-weight: 500;
+		border: 2px solid var(--ink);
 		background: transparent;
-		color: var(--ink-2);
+		color: var(--ink);
 		font: inherit;
 		font-size: 14px;
-		font-weight: 500;
+		font-weight: 650;
 		white-space: nowrap;
 		cursor: pointer;
+		transition:
+			background-color 0.15s ease,
+			color 0.15s ease,
+			transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
 	}
 	.all:disabled {
 		cursor: default;
+		border-color: var(--line);
+		color: var(--ink-3);
 	}
 	.all:hover:not(:disabled) {
-		border-color: var(--ink-3);
-		color: var(--ink);
+		background: var(--ink);
+		color: var(--bg);
+	}
+	.all:active:not(:disabled) {
+		transform: scale(0.97);
 	}
 
 	.stage {
@@ -283,7 +297,7 @@
 		margin: 0;
 		padding: 0;
 		border: 0;
-		border-left: 1px solid var(--line);
+		border-left: 3px solid var(--ink);
 		background: var(--surface);
 		color: var(--ink-2);
 		transform: translateX(0);
@@ -313,6 +327,7 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.all,
 		.sheet,
 		.sheet::backdrop {
 			transition: none;
@@ -332,13 +347,13 @@
 		gap: 12px;
 		padding: 14px 16px 14px 28px;
 		background: var(--surface);
-		border-bottom: 1px solid var(--line);
+		border-bottom: 3px solid var(--ink);
 	}
 	.sheet-head p {
 		flex: 1 1 0;
 		margin: 0;
 		font-size: 15px;
-		font-weight: 500;
+		font-weight: 700;
 		color: var(--ink);
 	}
 	.close {
@@ -347,14 +362,13 @@
 		display: grid;
 		place-items: center;
 		border: 0;
-		border-radius: 999px;
 		background: transparent;
-		color: var(--ink-2);
+		color: var(--ink);
 		cursor: pointer;
 	}
 	.close:hover {
-		background: var(--surface-2);
-		color: var(--ink);
+		background: var(--ink);
+		color: var(--surface);
 	}
 	.close svg {
 		width: 16px;
@@ -370,8 +384,11 @@
 	}
 	.sheet-body :global(h2) {
 		margin: 40px 0 10px;
-		font-size: 21px;
-		line-height: 1.3;
+		font-size: 22px;
+		line-height: 1.25;
+		font-weight: 800;
+		font-stretch: var(--display-stretch);
+		letter-spacing: -0.02em;
 		color: var(--ink);
 	}
 	.sheet-body :global(strong) {
@@ -383,7 +400,7 @@
 	.accuracy {
 		margin-top: 48px;
 		padding-top: 8px;
-		border-top: 1px solid var(--line);
+		border-top: 3px solid var(--ink);
 		font-size: 15px;
 		line-height: 1.6;
 	}

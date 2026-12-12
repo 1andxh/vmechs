@@ -42,6 +42,8 @@ export const load: PageServerLoad = ({ params }) => {
 	return {
 		system: {
 			id: row.id,
+			// the homepage chapter it belongs to, for the thumb tabs
+			group: system.group,
 			name: row.name,
 			blurb: row.blurb,
 			open: row.available,

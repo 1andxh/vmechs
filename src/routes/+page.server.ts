@@ -47,7 +47,9 @@ export const load: PageServerLoad = () => {
 					summary: a.summary,
 					href: `/learn/${a.category}/${a.slug}`,
 					steps: a.steps.length,
-					cover: a.cover ?? null
+					cover: a.cover ?? null,
+					// The lesson's formula, if it has one: the table's "key idea".
+					ima: a.ima ?? null
 				}))
 		)
 			.reverse()

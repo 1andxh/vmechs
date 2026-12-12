@@ -68,16 +68,22 @@
 	button {
 		height: 40px;
 		padding: 0 16px;
-		border: 1px solid var(--line);
-		border-radius: 999px;
+		border: 2px solid var(--ink);
 		background: transparent;
-		color: var(--ink-2);
+		color: var(--ink);
 		font: inherit;
 		font-size: 14px;
+		font-weight: 650;
 		cursor: pointer;
+		transition: background-color 0.15s ease;
 	}
 	button:hover {
-		border-color: var(--ink-3);
-		color: var(--ink);
+		background: var(--ink);
+		color: var(--surface);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		button {
+			transition: none;
+		}
 	}
 </style>

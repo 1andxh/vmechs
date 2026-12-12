@@ -41,9 +41,9 @@
 	.numbers :global(.formula) {
 		margin: 6px 0;
 		padding: 8px 14px;
-		border-left: 3px solid var(--accent);
-		border-radius: 0 8px 8px 0;
-		background: var(--surface);
+		/* framed, as a handbook sets its key formulas (ADR 0018) */
+		border: 2px solid var(--ink);
+		background: var(--bg);
 		color: var(--ink);
 		font-variant-numeric: tabular-nums;
 	}
@@ -55,15 +55,15 @@
 		align-items: center;
 		height: 40px;
 		padding: 0 16px;
-		border: 1px solid var(--line);
-		border-radius: 999px;
-		color: var(--ink-2);
+		border: 2px solid var(--ink);
+		color: var(--ink);
 		font-size: 14px;
+		font-weight: 650;
 		cursor: pointer;
 	}
 	.numbers :global(summary:hover) {
-		border-color: var(--ink-3);
-		color: var(--ink);
+		background: var(--ink);
+		color: var(--surface);
 	}
 	.numbers :global(details[open] summary) {
 		margin-bottom: 4px;

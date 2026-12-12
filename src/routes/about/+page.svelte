@@ -1,9 +1,11 @@
 <!--
 	About vmechs: what it is, who it's for, how a page works, how accuracy is
-	handled, and how to report a mistake (roadmap, Phase 1). Plain and calm,
-	in the homepage's type; prerendered like every page.
+	handled, and how to report a mistake (roadmap, Phase 1). Set as a
+	handbook's front matter (ADR 0018): each section's heading beside its
+	text, under a heavy rule.
 -->
 <script lang="ts">
+	import Handbook from '#lib/components/Handbook.svelte';
 	import PageMeta from '#lib/components/PageMeta.svelte';
 	import { SITE } from '#lib/site.ts';
 
@@ -17,11 +19,7 @@
 	image="/covers/four-stroke-cycle.jpg"
 />
 
-<div class="page">
-	<header class="bar">
-		<a href="/" class="brand">vmechs</a>
-	</header>
-
+<Handbook about={false}>
 	<article>
 		<h1>Machines are easier to understand when you can watch them move.</h1>
 		<p class="lede">
@@ -78,97 +76,131 @@
 			</p>
 		</section>
 	</article>
-</div>
+</Handbook>
 
 <style>
-	.page {
-		max-width: 1120px;
-		margin: 0 auto;
-		padding: 0 48px 96px;
-	}
-	.bar {
-		padding: 20px 0;
-	}
-	.brand {
-		font-weight: 700;
-		font-size: 18px;
-		letter-spacing: -0.01em;
-		color: var(--ink-2);
-		text-decoration: none;
-	}
 	article {
-		max-width: 680px;
-		padding-top: 88px;
+		padding-top: 64px;
 	}
 	h1,
 	h2 {
 		margin: 0;
 		font-stretch: var(--display-stretch);
-		font-weight: 650;
-		letter-spacing: -0.025em;
+		letter-spacing: -0.03em;
 		color: var(--ink);
 		text-wrap: balance;
 	}
 	h1 {
-		font-size: clamp(34px, 4.6vw, 58px);
-		line-height: 1.02;
+		max-width: 16ch;
+		font-size: clamp(40px, 6vw, 84px);
+		line-height: 0.98;
+		font-weight: 800;
 	}
 	.lede {
-		margin: 22px 0 0;
-		font-size: 20px;
-		line-height: 1.55;
+		max-width: 46ch;
+		margin: 28px 0 0;
+		font-size: 21px;
+		line-height: 1.5;
 		color: var(--ink-2);
 	}
+	/* each section: its heading in the left column, the text beside it */
 	section {
-		margin-top: 56px;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+		gap: 0 48px;
+		margin-top: 72px;
+		padding-top: 20px;
+		border-top: 3px solid var(--ink);
+	}
+	section > :not(h2) {
+		grid-column: 2;
+	}
+	section > :not(h2) + :not(h2) {
+		margin-top: 14px;
 	}
 	h2 {
-		font-size: 22px;
-		line-height: 1.2;
+		grid-row: span 3;
+		font-size: 24px;
+		line-height: 1.15;
+		font-weight: 800;
+		letter-spacing: -0.02em;
 	}
 	p,
 	li {
+		max-width: 62ch;
 		font-size: 17px;
 		line-height: 1.65;
 		color: var(--ink-2);
 	}
-	p {
-		margin: 12px 0 0;
+	p,
+	ul {
+		margin: 0;
 	}
 	ul {
-		margin: 12px 0 0;
-		padding-left: 20px;
-		display: grid;
-		gap: 6px;
+		padding: 0;
+		list-style: none;
 	}
+	li {
+		padding: 10px 0;
+		border-top: 1px solid var(--line);
+	}
+	li:last-child {
+		border-bottom: 1px solid var(--line);
+	}
+	/* the safety line, framed like a handbook's warning box */
 	.safety {
-		padding-left: 14px;
-		border-left: 2px solid var(--accent);
+		margin-top: 8px;
+		padding: 14px 18px;
+		border: 2px solid var(--ink);
+		background: var(--surface);
 		color: var(--ink);
+		font-weight: 600;
 	}
 	.report {
-		color: var(--ink);
-		font-weight: 500;
-		text-decoration: underline;
-		text-decoration-color: var(--accent);
-		text-underline-offset: 5px;
+		display: inline-block;
+		padding: 12px 20px;
+		background: var(--ink);
+		color: var(--bg);
+		font-weight: 650;
+		text-decoration: none;
+		transition:
+			background-color 0.15s ease,
+			transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+	}
+	.report:hover {
+		background: var(--tab);
+		color: var(--on-tab);
+	}
+	.report:active {
+		transform: scale(0.97);
 	}
 	.note {
+		margin-left: 10px;
 		font-size: 14px;
 		color: var(--ink-3);
 	}
-	@media (max-width: 860px) {
-		.page {
-			padding: 0 20px 64px;
-		}
-		.bar {
-			padding: 14px 0;
-		}
+	@media (max-width: 760px) {
 		article {
-			padding-top: 48px;
+			padding-top: 40px;
 		}
 		.lede {
 			font-size: 18px;
+		}
+		section {
+			grid-template-columns: minmax(0, 1fr);
+			margin-top: 56px;
+		}
+		section > :not(h2) {
+			grid-column: 1;
+		}
+		h2 {
+			grid-row: auto;
+			margin-bottom: 14px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.report {
+			transition: none;
 		}
 	}
 </style>

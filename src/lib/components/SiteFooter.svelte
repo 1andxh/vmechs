@@ -22,15 +22,15 @@
 	.wordmark {
 		font-size: 18px;
 		font-stretch: var(--display-stretch);
-		font-weight: 650;
-		letter-spacing: -0.025em;
-		color: var(--ink-2);
+		font-weight: 800;
+		letter-spacing: -0.03em;
+		color: var(--ink);
 	}
 	a {
 		color: var(--ink-2);
 	}
 	a:hover {
-		color: var(--accent);
+		color: var(--tab-text);
 	}
 	@media (max-width: 860px) {
 		.foot {

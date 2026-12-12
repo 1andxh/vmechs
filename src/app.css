@@ -1,24 +1,30 @@
 /*
- * Design tokens: warm light pages and colour-coded machines (ADR 0015).
- * Warm paper and dark warm ink. Inside a lesson, each part has its own
+ * Design tokens: an engineer's handbook (ADR 0018) with colour-coded machines
+ * (ADR 0015). Cool bible-paper white, near-black ink, one red for the thumb
+ * tabs. Inside a lesson, each part has its own
  * colour; a word that names the part is set in the darker text shade of the
  * same colour. Every text colour passes WCAG AA on --bg.
  */
 :root {
 	/* Page */
-	--bg: #f5f1ea; /* warm paper */
-	--surface: #fbf9f5; /* cards, sheets */
-	--surface-2: #ece6dc;
-	--line: #e0d9cd;
+	--bg: #f6f6f2; /* handbook paper */
+	--surface: #ffffff; /* cards, sheets */
+	--surface-2: #e9e9e3;
+	--line: #d6d6cf;
 
-	/* Text: all pass WCAG AA on --bg (ink 14.4, ink-2 6.9, ink-3 4.8 : 1) */
-	--ink: #23201c;
-	--ink-2: #57524b;
-	--ink-3: #6f695f;
+	/* Text: all pass WCAG AA on --bg */
+	--ink: #141414;
+	--ink-2: #4a4a45;
+	--ink-3: #66665f;
 
 	/* The brand's one highlight: links, the current step (4.6 : 1) */
 	--accent: #b4500e;
 	--on-accent: #ffffff; /* text on an accent fill */
+
+	/* The handbook's thumb-index red: tabs, the headline's gear, the Newest tag */
+	--tab: #c8202f;
+	--tab-text: #a51825; /* red for words and the tab hover */
+	--on-tab: #ffffff;
 
 	/* Part colours: a bright fill for the 3D part, a darker shade for words that name it */
 	--part-red: #e5484d;

@@ -8,7 +8,7 @@
  * out for a part's fill, so its contrast against the paper can be tested.
  */
 
-export const PAPER = '#f5f1ea';
+export const PAPER = '#f6f6f2';
 /** Structure that isn't the point of the lesson: blocks, heads, housings. */
 export const STRUCTURE = '#c4bdb2';
 

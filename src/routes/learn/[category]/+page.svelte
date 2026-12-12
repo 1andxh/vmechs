@@ -3,11 +3,12 @@
 	Where the system has families (systems.ts), the pages are grouped by them;
 	each open page shows its cover, its one-line summary and, for the simple
 	machines, its ideal mechanical advantage, so the page doubles as a students'
-	cheat sheet. Pages still to come are listed, but don't link.
+	cheat sheet. Pages still to come are listed, but don't link. Set as a
+	handbook chapter (ADR 0018): a ruled table per family, formulas framed.
 -->
 <script lang="ts">
 	import PageMeta from '#lib/components/PageMeta.svelte';
-	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import Handbook from '#lib/components/Handbook.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -21,12 +22,7 @@
 	image={data.cover ?? '/covers/four-stroke-cycle.jpg'}
 />
 
-<div class="page">
-	<header class="bar">
-		<a href="/" class="brand">vmechs</a>
-		<a href="/about" class="about">About</a>
-	</header>
-
+<Handbook current={s.group}>
 	<div class="intro">
 		<h1>{s.name}</h1>
 		<p class="lede">{s.blurb}</p>
@@ -43,9 +39,10 @@
 	{#each data.groups as group, i (group.name ?? i)}
 		<section class="group" aria-labelledby="group-{i}">
 			<h2 id="group-{i}" class:sr-only={!group.name}>{group.name ?? 'Pages'}</h2>
-			<ol class="lessons">
+			<ol class="lessons" class:first={!group.name}>
 				{#each group.lessons as lesson (lesson.slug)}
 					<li class:open={lesson.href}>
+						<span class="n">{lesson.n}</span>
 						<div class="thumb">
 							{#if lesson.cover}
 								<img
@@ -59,7 +56,6 @@
 							{/if}
 						</div>
 						<div class="text">
-							<span class="n">{lesson.n}</span>
 							<h3>
 								{#if lesson.href}
 									<a class="link" href={lesson.href}>{lesson.title}</a>
@@ -78,56 +74,24 @@
 			</ol>
 		</section>
 	{/each}
-
-	<SiteFooter />
-</div>
+</Handbook>
 
 <style>
-	.page {
-		max-width: 1120px;
-		margin: 0 auto;
-		padding: 0 48px 40px;
-	}
-	.bar {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		padding: 20px 0;
-	}
-	.brand {
-		font-weight: 700;
-		font-size: 18px;
-		letter-spacing: -0.01em;
-		color: var(--ink-2);
-		text-decoration: none;
-	}
-	.about {
-		font-size: 15px;
-		color: var(--ink-2);
-		text-decoration: none;
-	}
-	.about:hover {
-		color: var(--accent);
-	}
-
 	.intro {
-		max-width: 680px;
-		padding-top: 72px;
-	}
-	h1,
-	h3 {
-		margin: 0;
-		font-stretch: var(--display-stretch);
-		font-weight: 650;
-		letter-spacing: -0.025em;
-		color: var(--ink);
+		max-width: 760px;
+		padding: 64px 0 8px;
 	}
 	h1 {
-		font-size: clamp(40px, 5.6vw, 72px);
-		line-height: 1;
+		margin: 0;
+		font-size: clamp(44px, 7vw, 96px);
+		line-height: 0.95;
+		font-stretch: var(--display-stretch);
+		font-weight: 800;
+		letter-spacing: -0.035em;
+		text-wrap: balance;
 	}
 	.lede {
-		margin: 18px 0 0;
+		margin: 24px 0 0;
 		font-size: 20px;
 		line-height: 1.5;
 		color: var(--ink-2);
@@ -139,38 +103,56 @@
 		color: var(--ink-3);
 	}
 
-	/* a family's name, like the kickers on the homepage */
+	/* A family: its name as a section head over a heavy rule. */
 	.group {
-		margin-top: 56px;
+		margin-top: 72px;
 	}
 	h2 {
-		margin: 0 0 6px;
-		font-size: 12px;
-		font-weight: 600;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--accent);
+		margin: 0;
+		padding-bottom: 12px;
+		font-size: 28px;
+		font-weight: 800;
+		font-stretch: var(--display-stretch);
+		letter-spacing: -0.02em;
+		border-bottom: 3px solid var(--ink);
 	}
 	.lessons {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		border-top: 1px solid var(--line);
+	}
+	.lessons.first {
+		border-top: 3px solid var(--ink);
 	}
 	li {
 		position: relative;
 		display: grid;
 		/* the formulas sit in one column, so their left edges line up */
-		grid-template-columns: 120px minmax(0, 1fr) 270px;
+		grid-template-columns: 40px 120px minmax(0, 1fr) 290px;
 		gap: 24px;
 		align-items: center;
-		padding: 16px 0;
+		padding: 16px 8px;
 		border-bottom: 1px solid var(--line);
+		transition: background-color 0.15s ease;
+	}
+	li.open:hover {
+		background: var(--surface);
+	}
+	/* teaching order: the number is the sequence a student follows */
+	.n {
+		font-size: 28px;
+		font-weight: 800;
+		font-stretch: var(--display-stretch);
+		color: var(--ink);
+		font-variant-numeric: tabular-nums;
+	}
+	li:not(.open) .n {
+		color: var(--ink-3);
 	}
 	.thumb {
 		overflow: hidden;
-		border-radius: 8px;
 		aspect-ratio: 3 / 2;
+		background: var(--surface-2);
 	}
 	/* covers keep their scene small and centred; zoom in for a thumbnail */
 	.thumb img {
@@ -178,18 +160,19 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		transform: scale(1.8);
+		transform: scale(2.1);
+		transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
 	}
-	.n {
-		font-size: 13px;
-		font-weight: 600;
-		color: var(--ink-3);
-		font-variant-numeric: tabular-nums;
+	li.open:hover .thumb img {
+		transform: scale(2.2);
 	}
 	h3 {
-		margin-top: 2px;
+		margin: 0;
 		font-size: 22px;
 		line-height: 1.15;
+		font-weight: 750;
+		font-stretch: var(--display-stretch);
+		letter-spacing: -0.02em;
 	}
 	li:not(.open) h3 {
 		color: var(--ink-3);
@@ -205,11 +188,19 @@
 		inset: 0;
 	}
 	li.open:hover .link {
-		color: var(--accent);
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+	.link:focus-visible {
+		outline: none;
+	}
+	.link:focus-visible::after {
+		outline: 2px solid var(--accent);
+		outline-offset: -2px;
 	}
 	.sum,
 	.soon {
-		margin: 4px 0 0;
+		margin: 6px 0 0;
 		max-width: 60ch;
 		font-size: 15px;
 		line-height: 1.5;
@@ -218,21 +209,20 @@
 	.soon {
 		color: var(--ink-3);
 	}
-	/* the formula, set apart like the ones in "The numbers" */
+	/* the formula, framed as a handbook sets its key formulas */
 	.ima {
 		margin: 0;
-		padding: 6px 12px;
-		border-left: 3px solid var(--accent);
-		border-radius: 0 8px 8px 0;
+		padding: 8px 14px;
+		border: 2px solid var(--ink);
 		background: var(--surface);
-		font-size: 14px;
+		font-size: 15px;
 		color: var(--ink);
 		font-variant-numeric: tabular-nums;
 		justify-self: start;
 	}
 	abbr {
 		text-decoration: none;
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.sr-only {
 		position: absolute;
@@ -243,19 +233,43 @@
 		white-space: nowrap;
 	}
 
-	@media (max-width: 860px) {
-		.page {
-			padding: 0 20px 32px;
-		}
-		.intro {
-			padding-top: 48px;
-		}
+	@media (max-width: 1000px) {
 		li {
-			grid-template-columns: 88px minmax(0, 1fr);
-			gap: 8px 16px;
+			grid-template-columns: 32px 100px minmax(0, 1fr);
 		}
 		.ima {
-			grid-column: 2;
+			grid-column: 3;
+		}
+	}
+	@media (max-width: 760px) {
+		.intro {
+			padding-top: 40px;
+		}
+		.lede {
+			font-size: 18px;
+		}
+		.group {
+			margin-top: 56px;
+		}
+		li {
+			grid-template-columns: 28px 80px minmax(0, 1fr);
+			gap: 8px 14px;
+			padding: 14px 0;
+		}
+		.n {
+			font-size: 20px;
+		}
+		h3 {
+			font-size: 18px;
+		}
+		.ima {
+			grid-column: 3;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		li,
+		.thumb img {
+			transition: none;
 		}
 	}
 </style>
