@@ -10,7 +10,7 @@
 	  on each half, show the force pressing it aside. Arrow lengths follow the
 	  forces.
 
-	Drawn in colour (ADR 0015): the wedge gold, the wood blue, your push green.
+	Machined (ADR 0019), in the lesson's colours (ADR 0015): the wedge gold, the wood blue, your push green.
 	Coordinates: the log's top at y = 0, its middle at x = 0, y up, z towards
 	the camera.
 -->
@@ -18,13 +18,21 @@
 	import { T } from '@threlte/core';
 	import { ExtrudeGeometry, Shape } from 'three';
 	import { getCycle } from '../../animation/cycle.svelte.ts';
+	import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 	import Studio from '../studio/Studio.svelte';
+	import { useGlidedState } from '../studio/useGlide.svelte.ts';
+	import Dimension from '../studio/Dimension.svelte';
+	import Finish from '../studio/Finish.svelte';
+	import ForceArrow from '../studio/ForceArrow.svelte';
+	import { bevelled, rounded } from '../studio/shapes.ts';
 	import type { V3 } from '../studio/fit.ts';
 	import { wedgeAt } from './wedge.ts';
 	import { PARTS } from '../palette.ts';
 
 	const cycle = getCycle();
-	const now = $derived(wedgeAt(cycle.angle));
+	// the sizes glide from one step's to the next (ADR 0019); within a step, 1:1 with the timeline
+	const glided = useGlidedState(() => wedgeAt(cycle.angle));
+	const now = $derived(glided.now);
 
 	// the colours of the lesson's parts (ADR 0015)
 	const WEDGE = PARTS.gold.fill;
@@ -34,6 +42,7 @@
 	const HALF_W = 0.36; // each half of the log, across
 	const LOG_H = 0.5; // the log's height
 	const DEPTH = 0.42; // front to back, for the log and the wedge
+	const ARROW_Z = DEPTH / 2 - 0.08; // the arrows run just inside the front faces
 
 	// the wedge: a triangle, its tip at the origin, its back `length` above it
 	const wedge = $derived.by(() => {
@@ -42,7 +51,7 @@
 		s.lineTo(now.thickness / 2, now.length);
 		s.lineTo(-now.thickness / 2, now.length);
 		s.closePath();
-		const g = new ExtrudeGeometry(s, { depth: DEPTH, bevelEnabled: false });
+		const g = new ExtrudeGeometry(s, bevelled(DEPTH));
 		g.translate(0, 0, -DEPTH / 2);
 		return g;
 	});
@@ -65,52 +74,55 @@
 	const HALF = { w: 1.15, h: 0.85 };
 </script>
 
-<Studio target={TARGET} dir={DIR} half={HALF} />
-
-{#snippet matte(color: string)}
-	<T.MeshStandardMaterial {color} metalness={0.05} roughness={0.6} />
-{/snippet}
-
-{#snippet arrow(from: [number, number], angle: number, length: number, color: string)}
-	<!-- tail at `from`, pointing along `angle` (radians from the +x axis) -->
-	{@const head = 0.12}
-	{@const shaft = Math.max(0.02, length - head)}
-	<T.Group position={[from[0], from[1], DEPTH / 2 - 0.08]} rotation.z={angle}>
-		<T.Mesh position.x={shaft / 2} rotation.z={-Math.PI / 2}>
-			<T.CylinderGeometry args={[0.018, 0.018, shaft, 16]} />
-			{@render matte(color)}
-		</T.Mesh>
-		<T.Mesh position.x={shaft + head / 2} rotation.z={-Math.PI / 2}>
-			<T.ConeGeometry args={[0.055, head, 20]} />
-			{@render matte(color)}
-		</T.Mesh>
-	</T.Group>
-{/snippet}
+<Studio target={TARGET} dir={DIR} half={HALF} ground={{ y: -LOG_H, width: 3, depth: 1.6 }} />
 
 <!-- the two halves of the log, pushed apart by the wedge -->
 {#each [-1, 1] as side (side)}
 	<T.Mesh position={[side * (gap / 2 + HALF_W / 2), -LOG_H / 2, 0]}>
-		<T.BoxGeometry args={[HALF_W, LOG_H, DEPTH]} />
-		{@render matte(WOOD)}
+		<T is={RoundedBoxGeometry} args={rounded(HALF_W, LOG_H, DEPTH)} />
+		<Finish kind="anodised" color={WOOD} />
 	</T.Mesh>
 	<!-- the force pressing this half aside, from its outer face -->
-	{@render arrow(
-		[side * (gap / 2 + HALF_W + 0.04), -0.14],
-		side > 0 ? 0 : Math.PI,
-		arrowLength(now.load),
-		WOOD
-	)}
+	<ForceArrow
+		from={[side * (gap / 2 + HALF_W + 0.04), -0.36, ARROW_Z]}
+		angle={side > 0 ? 0 : Math.PI}
+		length={arrowLength(now.load)}
+		color={PARTS.blue.text}
+		label="{Math.round(now.load)} N"
+	/>
 {/each}
 
 <!-- the wedge, point down, driven into the gap -->
 <T.Mesh geometry={wedge} position.y={tip}>
-	{@render matte(WEDGE)}
+	<Finish kind="anodised" color={WEDGE} />
 </T.Mesh>
 
 <!-- your push: straight down onto the wedge's back -->
-{@render arrow(
-	[0, back + 0.04 + arrowLength(now.effort)],
-	-Math.PI / 2,
-	arrowLength(now.effort),
-	EFFORT
-)}
+<ForceArrow
+	from={[0, back + 0.04 + arrowLength(now.effort), ARROW_Z]}
+	angle={-Math.PI / 2}
+	length={arrowLength(now.effort)}
+	color={PARTS.green.text}
+	label="{Math.round(now.effort)} N"
+/>
+
+<!-- the two sizes that set the advantage: the wedge's length, and its thickness at the back -->
+<Dimension
+	a={[-now.thickness / 2, tip]}
+	b={[-now.thickness / 2, back]}
+	toward={[-1, 0]}
+	offset={gap / 2 + HALF_W + 0.12}
+	z={DEPTH / 2 + 0.02}
+	color={PARTS.gold.text}
+	text="{now.length.toFixed(2)} m"
+/>
+<Dimension
+	a={[-now.thickness / 2, back]}
+	b={[now.thickness / 2, back]}
+	toward={[0, 1]}
+	offset={0.1}
+	along={now.thickness / 2 + 0.16}
+	z={DEPTH / 2 + 0.02}
+	color={PARTS.gold.text}
+	text="{now.thickness.toFixed(2)} m"
+/>

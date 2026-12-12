@@ -8,16 +8,21 @@
 	  rope n, on the right, is the one you pull.
 	- Fixed pulleys hang from a grey beam; moving pulleys hang from a grey bar
 	  that carries the load. Each pulley turns by the rope that has run through it.
-	- Two arrows, always vertical: your pull (green) and the load's weight (blue).
+	- Two arrows, always vertical: your pull (green) and the load's weight (blue),
+	  each with its value.
 
-	Drawn in colour (ADR 0015): fixed pulleys gold, moving pulleys red, the load
+	Machined (ADR 0019), in the lesson's colours (ADR 0015): fixed pulleys gold, moving pulleys red, the load
 	blue, your pull green, the beam, bar and rope warm grey. Coordinates: the
 	fixed pulleys' centres at y = 0, x to the right, y up, z towards the camera.
 -->
 <script lang="ts">
 	import { T } from '@threlte/core';
 	import { getCycle } from '../../animation/cycle.svelte.ts';
+	import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 	import Studio from '../studio/Studio.svelte';
+	import Finish from '../studio/Finish.svelte';
+	import ForceArrow from '../studio/ForceArrow.svelte';
+	import { rounded } from '../studio/shapes.ts';
 	import type { V3 } from '../studio/fit.ts';
 	import { pulleyAt, ropeThrough } from './pulley.ts';
 	import { PARTS, STRUCTURE } from '../palette.ts';
@@ -86,37 +91,18 @@
 
 <Studio target={TARGET} dir={DIR} half={HALF} />
 
-{#snippet matte(color: string)}
-	<T.MeshStandardMaterial {color} metalness={0.05} roughness={0.6} />
-{/snippet}
-
 {#snippet rod(x: number, top: number, bottom: number, radius: number)}
 	<T.Mesh position={[x, (top + bottom) / 2, 0]}>
 		<T.CylinderGeometry args={[radius, radius, Math.max(0.001, top - bottom), 8]} />
-		{@render matte(STRUCTURE)}
+		<!-- a rope is fibre; anything thicker is a steel rod -->
+		<Finish kind={radius === ROPE ? 'rope' : 'steel'} />
 	</T.Mesh>
-{/snippet}
-
-{#snippet arrowDown(x: number, y: number, length: number, color: string)}
-	<!-- tail at (x, y), pointing straight down -->
-	{@const head = 0.14}
-	{@const shaft = Math.max(0.02, length - head)}
-	<T.Group position={[x, y, 0]}>
-		<T.Mesh position.y={-shaft / 2}>
-			<T.CylinderGeometry args={[0.02, 0.02, shaft, 16]} />
-			{@render matte(color)}
-		</T.Mesh>
-		<T.Mesh position.y={-shaft - head / 2} rotation.z={Math.PI}>
-			<T.ConeGeometry args={[0.06, head, 20]} />
-			{@render matte(color)}
-		</T.Mesh>
-	</T.Group>
 {/snippet}
 
 <!-- the beam the fixed pulleys hang from -->
 <T.Mesh position={[(span[0] + span[1]) / 2, BEAM + 0.04, 0]}>
-	<T.BoxGeometry args={[span[1] - span[0], 0.08, 0.2]} />
-	{@render matte(STRUCTURE)}
+	<T is={RoundedBoxGeometry} args={rounded(span[1] - span[0], 0.08, 0.2)} />
+	<Finish kind="aluminium" />
 </T.Mesh>
 
 <!-- the pulleys: a grooved wheel with spokes, so its turning shows -->
@@ -125,15 +111,15 @@
 	<T.Group position={[p.x, p.y, 0]} rotation.z={p.turn}>
 		<T.Mesh rotation.x={Math.PI / 2}>
 			<T.CylinderGeometry args={[R * 0.82, R * 0.82, 0.07, 40]} />
-			{@render matte(p.fixed ? FIXED : MOVING)}
+			<Finish kind="anodised" color={p.fixed ? FIXED : MOVING} />
 		</T.Mesh>
 		<T.Mesh>
 			<T.TorusGeometry args={[R * 0.9, 0.022, 10, 48]} />
-			{@render matte(p.fixed ? FIXED : MOVING)}
+			<Finish kind="anodised" color={p.fixed ? FIXED : MOVING} />
 		</T.Mesh>
 		<T.Mesh position.z={0.04}>
-			<T.BoxGeometry args={[R * 1.5, 0.025, 0.005]} />
-			{@render matte(STRUCTURE)}
+			<T is={RoundedBoxGeometry} args={rounded(R * 1.5, 0.025, 0.005)} />
+			<Finish kind="steel" />
 		</T.Mesh>
 	</T.Group>
 {/each}
@@ -142,8 +128,11 @@
 {#if moving.length}
 	{#each moving as p (p.k)}{@render rod(p.x, p.y, barY, 0.018)}{/each}
 	<T.Mesh position={[(ropeX[0] + ropeX[now.ropes - 1]) / 2, barY, 0]}>
-		<T.BoxGeometry args={[Math.max(0.24, ropeX[now.ropes - 1] - ropeX[0] + 0.16), 0.06, 0.16]} />
-		{@render matte(STRUCTURE)}
+		<T
+			is={RoundedBoxGeometry}
+			args={rounded(Math.max(0.24, ropeX[now.ropes - 1] - ropeX[0] + 0.16), 0.06, 0.16)}
+		/>
+		<Finish kind="aluminium" />
 	</T.Mesh>
 	{@render rod(loadX, barY, loadTop, 0.018)}
 {/if}
@@ -155,15 +144,27 @@
 
 <!-- the load, and its weight -->
 <T.Mesh position={[loadX, loadTop - BLOCK / 2, 0]}>
-	<T.BoxGeometry args={[BLOCK, BLOCK, BLOCK]} />
-	{@render matte(LOAD)}
+	<T is={RoundedBoxGeometry} args={rounded(BLOCK, BLOCK, BLOCK)} />
+	<Finish kind="anodised" color={LOAD} />
 </T.Mesh>
-{@render arrowDown(loadX, loadTop - BLOCK - 0.03, arrowLength(now.load), LOAD)}
+<ForceArrow
+	from={[loadX, loadTop - BLOCK - 0.03, 0]}
+	angle={-Math.PI / 2}
+	length={arrowLength(now.load)}
+	color={PARTS.blue.text}
+	label="{Math.round(now.load)} N"
+/>
 
 <!-- your rope, down off the last fixed pulley to a handle, and your pull -->
 {@render rod(ropeX[now.ropes], 0, handleY, ROPE)}
 <T.Mesh position={[ropeX[now.ropes], handleY - 0.04, 0]}>
 	<T.SphereGeometry args={[0.045, 20, 12]} />
-	{@render matte(EFFORT)}
+	<Finish kind="anodised" color={EFFORT} />
 </T.Mesh>
-{@render arrowDown(ropeX[now.ropes], handleY - 0.09, arrowLength(now.effort), EFFORT)}
+<ForceArrow
+	from={[ropeX[now.ropes], handleY - 0.09, 0]}
+	angle={-Math.PI / 2}
+	length={arrowLength(now.effort)}
+	color={PARTS.green.text}
+	label="{Math.round(now.effort)} N"
+/>

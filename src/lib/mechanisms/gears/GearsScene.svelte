@@ -6,8 +6,9 @@
 	Each gear is a body plus one mesh per tooth (pieces.ts), so a single tooth
 	can be highlighted. Which parts are highlighted depends on the step.
 
-	Drawn in colour (ADR 0015): the driver green, the driven gear blue, the
-	teeth a step points at in gold; matte, softly lit, outlined by InkRenderer.
+	Machined (ADR 0019), in the lesson's colours (ADR 0015): the driver green,
+	the driven gear blue, the teeth a step points at in gold; anodised, under a
+	clear coat, with no outline pass.
 
 	Coordinates: z up; the gears lie in the xy plane, the driver's centre at
 	the origin and the driven gear's on +x.
@@ -23,6 +24,7 @@
 	import { PAIR, contactTeeth } from './pair.ts';
 	import { gearSolids } from './solid.ts';
 	import { PARTS, STRUCTURE } from '../palette.ts';
+	import Finish from '../studio/Finish.svelte';
 
 	const cycle = getCycle();
 	const steps = getLessonSteps();
@@ -172,7 +174,7 @@
 
 {#snippet part(geometry: BufferGeometry, color: string, rotation = 0)}
 	<T.Mesh {geometry} rotation.z={rotation}>
-		<T.MeshStandardMaterial {color} metalness={0.05} roughness={0.6} />
+		<Finish kind="anodised" {color} />
 	</T.Mesh>
 {/snippet}
 

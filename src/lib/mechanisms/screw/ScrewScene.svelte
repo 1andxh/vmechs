@@ -12,7 +12,7 @@
 	  tip, round the circle; the load's weight (blue) presses down on top.
 	  Arrow lengths follow the forces.
 
-	Drawn in colour (ADR 0015): the screw gold, the load blue, your push green,
+	Machined (ADR 0019), in the lesson's colours (ADR 0015): the screw gold, the load blue, your push green,
 	the base, head, handle and cap warm grey. Coordinates: the screw's axis is
 	the y axis, the nut's top at y = 0.2, z towards the camera.
 -->
@@ -20,24 +20,32 @@
 	import { T } from '@threlte/core';
 	import { Curve, TubeGeometry, Vector3 } from 'three';
 	import { getCycle } from '../../animation/cycle.svelte.ts';
+	import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 	import Studio from '../studio/Studio.svelte';
+	import { useGlidedState } from '../studio/useGlide.svelte.ts';
+	import Dimension from '../studio/Dimension.svelte';
+	import Finish from '../studio/Finish.svelte';
+	import ForceArrow from '../studio/ForceArrow.svelte';
+	import { bevelled, rounded } from '../studio/shapes.ts';
 	import type { V3 } from '../studio/fit.ts';
 	import { screwAt } from './screw.ts';
 	import { PARTS, STRUCTURE } from '../palette.ts';
 
 	const cycle = getCycle();
-	const now = $derived(screwAt(cycle.angle));
+	// the sizes glide from one step's to the next (ADR 0019); within a step, 1:1 with the timeline
+	const glided = useGlidedState(() => screwAt(cycle.angle));
+	const now = $derived(glided.now);
 
 	// the colours of the lesson's parts (ADR 0015)
 	const SCREW = PARTS.gold.fill;
 	const LOAD = PARTS.blue.fill;
-	const EFFORT = PARTS.green.fill;
 
 	const ROD = 0.042; // the rod's radius, inside the thread
 	const THREAD = 0.05; // the thread's radius (the head's too)
 	const BOTTOM = -0.1; // the rod's foot at rest
 	const TOP = 0.62; // the rod's top at rest
 	const BASE_TOP = 0.2;
+	const PITCH_AT = BASE_TOP + 0.06; // where the pitch is measured, just above the nut
 
 	/** The thread: a helix round the rod, rising one pitch per turn. */
 	class Helix extends Curve<Vector3> {
@@ -83,72 +91,75 @@
 
 <Studio target={TARGET} dir={DIR} half={HALF} />
 
-{#snippet matte(color: string)}
-	<T.MeshStandardMaterial {color} metalness={0.05} roughness={0.6} />
-{/snippet}
-
-{#snippet arrow(length: number, color: string)}
-	<!-- tail at the origin, pointing along −z -->
-	{@const head = 0.08}
-	{@const shaft = Math.max(0.02, length - head)}
-	<T.Mesh position.z={-shaft / 2} rotation.x={-Math.PI / 2}>
-		<T.CylinderGeometry args={[0.012, 0.012, shaft, 12]} />
-		{@render matte(color)}
-	</T.Mesh>
-	<T.Mesh position.z={-shaft - head / 2} rotation.x={-Math.PI / 2}>
-		<T.ConeGeometry args={[0.035, head, 16]} />
-		{@render matte(color)}
-	</T.Mesh>
-{/snippet}
-
 <!-- the base: the nut the screw turns in -->
 <T.Mesh position.y={BASE_TOP / 2}>
 	<T.CylinderGeometry args={[0.13, 0.17, BASE_TOP, 40]} />
-	{@render matte(STRUCTURE)}
+	<Finish kind="aluminium" />
 </T.Mesh>
 
 <!-- the screw, turning and rising together -->
 <T.Group position.y={lift} rotation.y={spin}>
 	<T.Mesh position.y={(BOTTOM + TOP) / 2}>
 		<T.CylinderGeometry args={[ROD, ROD, TOP - BOTTOM, 32]} />
-		{@render matte(SCREW)}
+		<Finish kind="anodised" color={SCREW} />
 	</T.Mesh>
 	<T.Mesh geometry={thread} position.y={BOTTOM + 0.02}>
-		{@render matte(SCREW)}
+		<Finish kind="anodised" color={SCREW} />
 	</T.Mesh>
 	{#if now.handle}
 		<!-- the handle, a lever, from the axis out to the radius you push at -->
 		<T.Mesh position={[now.radius / 2, GRIP, 0]} rotation.z={Math.PI / 2}>
 			<T.CylinderGeometry args={[0.014, 0.014, now.radius, 12]} />
-			{@render matte(STRUCTURE)}
+			<Finish kind="steel" />
 		</T.Mesh>
 		<T.Mesh position={[now.radius, GRIP, 0]}>
 			<T.SphereGeometry args={[0.025, 16, 10]} />
-			{@render matte(STRUCTURE)}
+			<Finish kind="aluminium" />
 		</T.Mesh>
 	{:else}
 		<!-- the head you turn it by -->
 		<T.Mesh position.y={GRIP}>
 			<T.CylinderGeometry args={[now.radius + 0.012, now.radius + 0.012, 0.05, 6]} />
-			{@render matte(STRUCTURE)}
+			<Finish kind="aluminium" />
 		</T.Mesh>
 	{/if}
 	<!-- your push, at the head's rim or the handle's tip, round the circle -->
-	<T.Group position={[now.radius + 0.02, GRIP, pushLength(now.effort)]}>
-		{@render arrow(pushLength(now.effort), EFFORT)}
+	<!-- (a ForceArrow lies in its group's xy plane: turn it to run along −z) -->
+	<T.Group position={[now.radius + 0.02, GRIP, 0]} rotation.y={Math.PI / 2}>
+		<ForceArrow
+			from={[-pushLength(now.effort), 0, 0]}
+			length={pushLength(now.effort)}
+			color={PARTS.green.text}
+			label="{Math.round(now.effort)} N"
+		/>
 	</T.Group>
 </T.Group>
 
 <!-- the cap, which doesn't turn, and the load on it -->
 <T.Mesh position.y={TOP + 0.02 + lift}>
 	<T.CylinderGeometry args={[0.07, 0.07, 0.04, 32]} />
-	{@render matte(STRUCTURE)}
+	<Finish kind="aluminium" />
 </T.Mesh>
 <T.Mesh position.y={TOP + 0.04 + 0.08 + lift}>
-	<T.BoxGeometry args={[0.36, 0.16, 0.28]} />
-	{@render matte(LOAD)}
+	<T is={RoundedBoxGeometry} args={rounded(0.36, 0.16, 0.28)} />
+	<Finish kind="anodised" color={LOAD} />
 </T.Mesh>
 <!-- the load's weight, pressing down on its top -->
-<T.Group position={[0, TOP + 0.2 + weightLength + lift, 0]} rotation.x={-Math.PI / 2}>
-	{@render arrow(weightLength, LOAD)}
-</T.Group>
+<ForceArrow
+	from={[0, TOP + 0.2 + weightLength + lift, 0]}
+	angle={-Math.PI / 2}
+	length={weightLength}
+	color={PARTS.blue.text}
+	label="{Math.round(now.load).toLocaleString('en-GB')} N"
+/>
+
+<!-- the pitch: how far it rises in one turn, measured between two turns of the thread -->
+<Dimension
+	a={[THREAD + 0.02, PITCH_AT + lift]}
+	b={[THREAD + 0.02, PITCH_AT + now.pitch + lift]}
+	toward={[1, 0]}
+	offset={0.14}
+	z={0.12}
+	color={PARTS.gold.text}
+	text="{(now.pitch * 1000).toFixed(0)} mm"
+/>

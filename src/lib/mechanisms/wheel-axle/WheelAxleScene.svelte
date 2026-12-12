@@ -10,28 +10,42 @@
 	  the axle's rope lifts the load; in step 5 you pull the axle's rope and the
 	  wheel's lifts it.
 	- Two arrows, always vertical: your pull (green) and the load's weight
-	  (blue). Their lengths follow the forces.
+	  (blue), each with its value. Their lengths follow the forces.
+	- The two radii, dimensioned on the front, as in an engineering drawing.
 
-	Drawn in colour (ADR 0015): the wheel green, the axle gold, the load blue,
+	Machined (ADR 0019), in the lesson's colours (ADR 0015): the wheel green, the axle gold, the load blue,
 	the bracket and ropes warm grey. Coordinates: the axle's centre at the
 	origin, x to the right, y up, z towards the camera.
 -->
 <script lang="ts">
 	import { T } from '@threlte/core';
 	import { getCycle } from '../../animation/cycle.svelte.ts';
+	import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 	import Studio from '../studio/Studio.svelte';
+	import { useGlidedState } from '../studio/useGlide.svelte.ts';
+	import Dimension from '../studio/Dimension.svelte';
+	import Finish from '../studio/Finish.svelte';
+	import ForceArrow from '../studio/ForceArrow.svelte';
+	import { bevelled, rounded } from '../studio/shapes.ts';
 	import type { V3 } from '../studio/fit.ts';
 	import { wheelAxleAt } from './wheel-axle.ts';
 	import { PARTS, STRUCTURE } from '../palette.ts';
 
 	const cycle = getCycle();
-	const now = $derived(wheelAxleAt(cycle.angle));
+	// the sizes glide from one step's to the next (ADR 0019); within a step, 1:1 with the timeline
+	const glided = useGlidedState(() => wheelAxleAt(cycle.angle));
+	const now = $derived(glided.now);
 
 	// the colours of the lesson's parts (ADR 0015)
 	const WHEEL = PARTS.green.fill;
 	const AXLE = PARTS.gold.fill;
 	const LOAD = PARTS.blue.fill;
 	const EFFORT = PARTS.green.fill; // your pull, the same green as the lever's
+	// the darker text shades, for the drawing laid over the machine
+	const EFFORT_INK = PARTS.green.text;
+	const LOAD_INK = PARTS.blue.text;
+	const WHEEL_INK = PARTS.green.text;
+	const AXLE_INK = PARTS.gold.text;
 
 	const REST = -0.8; // where both ropes end, at rest
 	const AXLE_ROPE_Z = 0.22; // the axle's rope hangs in front of the wheel
@@ -64,63 +78,43 @@
 
 <Studio target={TARGET} dir={DIR} half={HALF} />
 
-{#snippet matte(color: string)}
-	<T.MeshStandardMaterial {color} metalness={0.05} roughness={0.6} />
-{/snippet}
-
 {#snippet rope(x: number, z: number, from: number, to: number)}
 	<T.Mesh position={[x, (from + to) / 2, z]}>
 		<T.CylinderGeometry args={[ROPE, ROPE, Math.max(0.001, from - to), 8]} />
-		{@render matte(STRUCTURE)}
+		<Finish kind="rope" />
 	</T.Mesh>
-{/snippet}
-
-{#snippet arrowDown(x: number, y: number, z: number, length: number, color: string)}
-	<!-- tail at (x, y), pointing straight down -->
-	{@const head = 0.14}
-	{@const shaft = Math.max(0.02, length - head)}
-	<T.Group position={[x, y, z]}>
-		<T.Mesh position.y={-shaft / 2}>
-			<T.CylinderGeometry args={[0.02, 0.02, shaft, 16]} />
-			{@render matte(color)}
-		</T.Mesh>
-		<T.Mesh position.y={-shaft - head / 2} rotation.z={Math.PI}>
-			<T.ConeGeometry args={[0.06, head, 20]} />
-			{@render matte(color)}
-		</T.Mesh>
-	</T.Group>
 {/snippet}
 
 <!-- the bracket: a post behind the wheel, up from the axle to a short beam -->
 <T.Mesh position={[0, 0.375, -0.32]}>
-	<T.BoxGeometry args={[0.1, 0.75, 0.1]} />
-	{@render matte(STRUCTURE)}
+	<T is={RoundedBoxGeometry} args={rounded(0.1, 0.75, 0.1)} />
+	<Finish kind="aluminium" />
 </T.Mesh>
 <T.Mesh position={[0, 0.75, -0.32]}>
-	<T.BoxGeometry args={[0.8, 0.08, 0.16]} />
-	{@render matte(STRUCTURE)}
+	<T is={RoundedBoxGeometry} args={rounded(0.8, 0.08, 0.16)} />
+	<Finish kind="aluminium" />
 </T.Mesh>
 
 <!-- the wheel and the axle, fixed together, turning about one centre -->
 <T.Group rotation.z={now.spin}>
 	<T.Mesh>
 		<T.TorusGeometry args={[now.wheel, 0.035, 14, 72]} />
-		{@render matte(WHEEL)}
+		<Finish kind="anodised" color={WHEEL} />
 	</T.Mesh>
 	{#each [0, 1, 2, 3] as i (i)}
 		<T.Mesh rotation.z={(i * Math.PI) / 4}>
-			<T.BoxGeometry args={[2 * now.wheel, 0.035, 0.03]} />
-			{@render matte(WHEEL)}
+			<T is={RoundedBoxGeometry} args={rounded(2 * now.wheel, 0.035, 0.03)} />
+			<Finish kind="anodised" color={WHEEL} />
 		</T.Mesh>
 	{/each}
 	<T.Mesh position.z={0.02} rotation.x={Math.PI / 2}>
 		<T.CylinderGeometry args={[now.axle, now.axle, 0.7, 40]} />
-		{@render matte(AXLE)}
+		<Finish kind="anodised" color={AXLE} />
 	</T.Mesh>
 	<!-- a flat on the axle's front, so it can be seen turning too -->
 	<T.Mesh position={[0, now.axle * 0.55, 0.37]}>
-		<T.BoxGeometry args={[now.axle * 0.9, now.axle * 0.5, 0.01]} />
-		{@render matte(STRUCTURE)}
+		<T is={RoundedBoxGeometry} args={rounded(now.axle * 0.9, now.axle * 0.5, 0.01)} />
+		<Finish kind="steel" />
 	</T.Mesh>
 </T.Group>
 
@@ -128,14 +122,48 @@
 {@render rope(pull.x, pull.z, 0, pull.end)}
 <T.Mesh position={[pull.x, pull.end - 0.04, pull.z]}>
 	<T.SphereGeometry args={[0.045, 20, 12]} />
-	{@render matte(EFFORT)}
+	<Finish kind="anodised" color={EFFORT} />
 </T.Mesh>
-{@render arrowDown(pull.x, pull.end - 0.09, pull.z, arrowLength(now.effort), EFFORT)}
+<ForceArrow
+	from={[pull.x, pull.end - 0.09, pull.z]}
+	angle={-Math.PI / 2}
+	length={arrowLength(now.effort)}
+	color={EFFORT_INK}
+	label="{Math.round(now.effort)} N"
+/>
 
 <!-- the load: a rope down to a block, and its weight below it -->
 {@render rope(hang.x, hang.z, 0, hang.top)}
 <T.Mesh position={[hang.x, hang.top - block / 2, hang.z]}>
-	<T.BoxGeometry args={[block, block, block]} />
-	{@render matte(LOAD)}
+	<T is={RoundedBoxGeometry} args={rounded(block, block, block)} />
+	<Finish kind="anodised" color={LOAD} />
 </T.Mesh>
-{@render arrowDown(hang.x, hang.top - block - 0.03, hang.z, arrowLength(now.load), LOAD)}
+<ForceArrow
+	from={[hang.x, hang.top - block - 0.03, hang.z]}
+	angle={-Math.PI / 2}
+	length={arrowLength(now.load)}
+	color={LOAD_INK}
+	label="{Math.round(now.load)} N"
+/>
+
+<!-- the two radii, drawn from the centre on the front, their values just past the ends -->
+<Dimension
+	a={[0, 0]}
+	b={[-now.wheel * Math.SQRT1_2, now.wheel * Math.SQRT1_2]}
+	toward={[Math.SQRT1_2, Math.SQRT1_2]}
+	offset={0}
+	along={now.wheel / 2 + 0.13}
+	z={0.08}
+	color={WHEEL_INK}
+	text="{now.wheel.toFixed(2)} m"
+/>
+<Dimension
+	a={[0, 0]}
+	b={[now.axle * Math.SQRT1_2, now.axle * Math.SQRT1_2]}
+	toward={[-Math.SQRT1_2, Math.SQRT1_2]}
+	offset={0}
+	along={now.axle / 2 + 0.12}
+	z={0.4}
+	color={AXLE_INK}
+	text="{now.axle.toFixed(2)} m"
+/>

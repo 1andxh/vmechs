@@ -3,8 +3,8 @@
 	the cycle angle using the tested kinematics functions — nothing is
 	animated independently.
 
-	Look (direction D2): one warm spotlight from above on a dark stage, a faint
-	rim light behind, dark metal. The gas carries the story: cool haze → warm
+	Look: machined (ADR 0019), the parts anodised in their lesson colours
+	(ADR 0015), pins and stems steel, the cutaway cylinder aluminium. The gas carries the story: cool haze → warm
 	squeeze → white-hot flash → smoke, and the combustion lights the metal.
 
 	Coordinates: crankshaft centre at the origin, y up, crank turns about z.
@@ -12,9 +12,12 @@
 -->
 <script lang="ts">
 	import { T, useThrelte } from '@threlte/core';
-	import { HTML, OrbitControls, interactivity } from '@threlte/extras';
+	import { ContactShadows, HTML, OrbitControls, interactivity } from '@threlte/extras';
 	import { DoubleSide, NormalBlending, PMREMGenerator } from 'three';
 	import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+	import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+	import Finish from '../studio/Finish.svelte';
+	import { rounded } from '../studio/shapes.ts';
 	import { getCycle } from '../../animation/cycle.svelte.ts';
 	import {
 		ENGINE,
@@ -25,7 +28,7 @@
 		wrapCycle
 	} from './kinematics.ts';
 	import { COLORS, PARTS, type PartId } from './parts.ts';
-	import { PARTS as PALETTE, STRUCTURE } from '../palette.ts';
+	import { PARTS as PALETTE } from '../palette.ts';
 
 	let {
 		selected = null,
@@ -156,19 +159,25 @@
 <T.DirectionalLight position={[-4, 8, 6]} intensity={1.4} color="#fff6ea" />
 <T.DirectionalLight position={[5, 2, -4]} intensity={0.5} />
 
+<!-- the engine stands on the page: a soft contact shadow under the crank (ADR 0019) -->
+<ContactShadows
+	position.y={-1.75}
+	scale={1}
+	width={7}
+	height={4}
+	blur={2.6}
+	far={2.5}
+	opacity={0.32}
+	resolution={512}
+	color="#16140f"
+/>
+
 <!-- Cylinder: back half only, so we can see inside (cutaway) -->
 <T.Mesh position.y={(2 + HEAD_Y) / 2} {...handlers('cylinder')}>
 	<T.CylinderGeometry
 		args={[BORE_R + 0.02, BORE_R + 0.02, HEAD_Y - 2, 48, 1, true, Math.PI / 2, Math.PI]}
 	/>
-	<T.MeshStandardMaterial
-		color={STRUCTURE}
-		side={DoubleSide}
-		metalness={0.05}
-		roughness={0.6}
-		emissive={COLORS.accent}
-		emissiveIntensity={glow('cylinder')}
-	/>
+	<Finish kind="aluminium" double glow={glow('cylinder')} glowColor={COLORS.accent} />
 </T.Mesh>
 
 <!-- Gas in the combustion chamber -->
@@ -197,7 +206,7 @@
 
 <!-- Cylinder head (smoked-glass roof) -->
 <T.Mesh position.y={HEAD_Y + 0.3}>
-	<T.BoxGeometry args={[2.9, 0.6, 2.6]} />
+	<T is={RoundedBoxGeometry} args={rounded(2.9, 0.6, 2.6)} />
 	<T.MeshStandardMaterial
 		color={'#e2dbd0'}
 		metalness={0.05}
@@ -211,30 +220,18 @@
 <!-- Piston -->
 <T.Mesh position.y={crownY - PISTON_H / 2} {...handlers('piston')}>
 	<T.CylinderGeometry args={[BORE_R - 0.04, BORE_R - 0.04, PISTON_H, 48]} />
-	<T.MeshStandardMaterial
-		color={PART.piston}
-		metalness={0.05}
-		roughness={0.6}
-		emissive={COLORS.accent}
-		emissiveIntensity={glow('piston')}
-	/>
+	<Finish kind="anodised" color={PART.piston} glow={glow('piston')} glowColor={COLORS.accent} />
 </T.Mesh>
 <!-- Wrist pin -->
 <T.Mesh position.y={wristY} rotation.x={Math.PI / 2}>
 	<T.CylinderGeometry args={[0.16, 0.16, 1.6, 20]} />
-	<T.MeshStandardMaterial color={PART.rod} metalness={0.05} roughness={0.6} />
+	<Finish kind="steel" />
 </T.Mesh>
 
 <!-- Connecting rod -->
 <T.Mesh position={[rodMid.x, rodMid.y, 0]} rotation.z={rodTilt} {...handlers('rod')}>
-	<T.BoxGeometry args={[0.32, rodLen, 0.28]} />
-	<T.MeshStandardMaterial
-		color={PART.rod}
-		metalness={0.05}
-		roughness={0.6}
-		emissive={COLORS.accent}
-		emissiveIntensity={glow('rod')}
-	/>
+	<T is={RoundedBoxGeometry} args={rounded(0.32, rodLen, 0.28)} />
+	<Finish kind="anodised" color={PART.rod} glow={glow('rod')} glowColor={COLORS.accent} />
 </T.Mesh>
 
 <!-- Crankshaft: rotates clockwise (seen from the front), -θ about z -->
@@ -242,47 +239,23 @@
 	<!-- main journal -->
 	<T.Mesh rotation.x={Math.PI / 2}>
 		<T.CylinderGeometry args={[0.32, 0.32, 2.4, 28]} />
-		<T.MeshStandardMaterial
-			color={PART.crank}
-			metalness={0.05}
-			roughness={0.6}
-			emissive={COLORS.accent}
-			emissiveIntensity={glow('crank')}
-		/>
+		<Finish kind="steel" glow={glow('crank')} glowColor={COLORS.accent} />
 	</T.Mesh>
 	<!-- two crank webs with counterweights -->
 	{#each [-0.42, 0.42] as z (z)}
 		<T.Mesh position={[0, 0.15, z]}>
-			<T.BoxGeometry args={[0.7, 1.9, 0.18]} />
-			<T.MeshStandardMaterial
-				color={PART.crank}
-				metalness={0.05}
-				roughness={0.6}
-				emissive={COLORS.accent}
-				emissiveIntensity={glow('crank')}
-			/>
+			<T is={RoundedBoxGeometry} args={rounded(0.7, 1.9, 0.18)} />
+			<Finish kind="anodised" color={PART.crank} glow={glow('crank')} glowColor={COLORS.accent} />
 		</T.Mesh>
 		<T.Mesh position={[0, -0.75, z]} rotation.x={Math.PI / 2}>
 			<T.CylinderGeometry args={[0.85, 0.85, 0.18, 32, 1, false, Math.PI / 2, Math.PI]} />
-			<T.MeshStandardMaterial
-				color={PART.crank}
-				metalness={0.05}
-				roughness={0.6}
-				emissive={COLORS.accent}
-				emissiveIntensity={glow('crank')}
-			/>
+			<Finish kind="anodised" color={PART.crank} glow={glow('crank')} glowColor={COLORS.accent} />
 		</T.Mesh>
 	{/each}
 	<!-- crank pin (the rod's big end rides on this) -->
 	<T.Mesh position.y={ENGINE.crankRadius} rotation.x={Math.PI / 2}>
 		<T.CylinderGeometry args={[0.24, 0.24, 1.0, 24]} />
-		<T.MeshStandardMaterial
-			color={PART.crank}
-			metalness={0.05}
-			roughness={0.6}
-			emissive={COLORS.accent}
-			emissiveIntensity={glow('crank')}
-		/>
+		<Finish kind="steel" glow={glow('crank')} glowColor={COLORS.accent} />
 	</T.Mesh>
 </T.Group>
 
@@ -291,23 +264,11 @@
 	<T.Group position={[v.x, HEAD_Y - v.lift, 0]} {...handlers(v.id)}>
 		<T.Mesh position.y={0.04}>
 			<T.CylinderGeometry args={[VALVE_R, VALVE_R * 0.75, 0.1, 32]} />
-			<T.MeshStandardMaterial
-				color={PART[v.id]}
-				metalness={0.05}
-				roughness={0.6}
-				emissive={COLORS.accent}
-				emissiveIntensity={glow(v.id)}
-			/>
+			<Finish kind="anodised" color={PART[v.id]} glow={glow(v.id)} glowColor={COLORS.accent} />
 		</T.Mesh>
 		<T.Mesh position.y={STEM_LEN / 2}>
 			<T.CylinderGeometry args={[0.06, 0.06, STEM_LEN, 12]} />
-			<T.MeshStandardMaterial
-				color={PART[v.id]}
-				metalness={0.05}
-				roughness={0.6}
-				emissive={COLORS.accent}
-				emissiveIntensity={glow(v.id)}
-			/>
+			<Finish kind="steel" glow={glow(v.id)} glowColor={COLORS.accent} />
 		</T.Mesh>
 	</T.Group>
 	<!-- port: the passage the gas flows through, angled away from the cylinder -->
@@ -354,12 +315,11 @@
 
 <style>
 	.tag {
-		padding: 4px 11px;
-		border: 1px solid var(--line);
-		border-radius: 999px;
-		background: rgba(251, 249, 245, 0.92);
+		padding: 4px 10px;
+		border: 2px solid var(--ink);
+		background: var(--surface);
 		color: var(--ink);
-		font: 500 13px/1.4 var(--font);
+		font: 700 13px/1.4 var(--font);
 		white-space: nowrap;
 		pointer-events: none;
 	}
